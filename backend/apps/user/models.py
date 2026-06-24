@@ -183,7 +183,12 @@ class CreatorProfile(models.Model):
     avg_rating = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     allow_random_audio_call = models.BooleanField(default=False)
     allow_random_video_call = models.BooleanField(default=False) 
-    gifting_enabled = models.BooleanField(default=False, db_index=True) 
+    gifting_enabled = models.BooleanField(default=False, db_index=True)
+
+    # Social Media Handles
+    instagram_id = models.CharField(max_length=150, null=True, blank=True)
+    instagram_name = models.CharField(max_length=150, null=True, blank=True)
+    youtube_channel_name = models.CharField(max_length=150, null=True, blank=True)
 
     class Meta:
         indexes = [

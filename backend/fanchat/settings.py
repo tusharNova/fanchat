@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 from pathlib import Path
 import os
+from datetime import timedelta
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -41,7 +42,9 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
-    "apps.user"
+    "rest_framework_simplejwt",
+    "apps.user",
+    "apps.admin_auth",
 ]
 
 AUTH_USER_MODEL = "user.FanchatUser"
@@ -138,3 +141,164 @@ MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 # Maximum size for file uploads
 DATA_UPLOAD_MAX_MEMORY_SIZE = int(os.getenv('DATA_UPLOAD_MAX_MEMORY_SIZE', 524288000))
 FILE_UPLOAD_MAX_MEMORY_SIZE = int(os.getenv('FILE_UPLOAD_MAX_MEMORY_SIZE', 524288000))
+
+# ─── Django REST Framework ────────────────────────────────────────────────────
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ),
+    "DEFAULT_PERMISSION_CLASSES": (
+        "rest_framework.permissions.IsAuthenticated",
+    ),
+}
+
+# ─── Simple JWT ───────────────────────────────────────────────────────────────
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(hours=1),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": False,   # client-side logout only
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "USER_ID_FIELD": "id",
+    "USER_ID_CLAIM": "user_id",
+}
+
+# ─── Google OAuth ─────────────────────────────────────────────────────────────
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
+
+# ─── Logging ──────────────────────────────────────────────────────────────────
+LOGS_DIR = os.path.join(BASE_DIR, "logs")
+os.makedirs(LOGS_DIR, exist_ok=True)
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+
+    # ── Formatters ────────────────────────────────────────────────────────────
+    "formatters": {
+        # Full detail: timestamp | level | logger name | message
+        "verbose": {
+            "format": "[{asctime}] {levelname:<8} {name} | {message}",
+            "style": "{",
+            "datefmt": "%Y-%m-%d %H:%M:%S",
+        },
+        # Compact: just level + message (used in console)
+        "simple": {
+            "format": "{levelname:<8} {name} | {message}",
+            "style": "{",
+        },
+    },
+
+    # ── Filters ───────────────────────────────────────────────────────────────
+    "filters": {
+        # Only log when DEBUG=True
+        "require_debug_true": {
+            "()": "django.utils.log.RequireDebugTrue",
+        },
+        # Only log when DEBUG=False (production)
+        "require_debug_false": {
+            "()": "django.utils.log.RequireDebugFalse",
+        },
+    },
+
+    # ── Handlers ──────────────────────────────────────────────────────────────
+    "handlers": {
+        # Console — always on, DEBUG level
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "simple",
+            "level": "DEBUG",
+        },
+
+        # General app log — INFO and above, rotates at 5 MB, keeps 5 backups
+        "file_general": {
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": os.path.join(LOGS_DIR, "general.log"),
+            "maxBytes": 5 * 1024 * 1024,   # 5 MB
+            "backupCount": 5,
+            "formatter": "verbose",
+            "level": "INFO",
+            "encoding": "utf-8",
+        },
+
+        # Auth log — captures every login/register/logout attempt
+        "file_auth": {
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": os.path.join(LOGS_DIR, "auth.log"),
+            "maxBytes": 5 * 1024 * 1024,
+            "backupCount": 5,
+            "formatter": "verbose",
+            "level": "DEBUG",
+            "encoding": "utf-8",
+        },
+
+        # API request log — all incoming REST API hits
+        "file_api": {
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": os.path.join(LOGS_DIR, "api.log"),
+            "maxBytes": 5 * 1024 * 1024,
+            "backupCount": 5,
+            "formatter": "verbose",
+            "level": "INFO",
+            "encoding": "utf-8",
+        },
+
+        # Error log — WARNING and above only, never rotated (append forever)
+        "file_errors": {
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": os.path.join(LOGS_DIR, "errors.log"),
+            "maxBytes": 10 * 1024 * 1024,  # 10 MB
+            "backupCount": 10,
+            "formatter": "verbose",
+            "level": "WARNING",
+            "encoding": "utf-8",
+        },
+    },
+
+    # ── Loggers ───────────────────────────────────────────────────────────────
+    "loggers": {
+        # Root Django logger
+        "django": {
+            "handlers": ["console", "file_general"],
+            "level": "INFO",
+            "propagate": False,
+        },
+
+        # Database queries (only active when DEBUG=True — very verbose)
+        "django.db.backends": {
+            "handlers": ["console"],
+            "level": "WARNING",   # set to DEBUG locally to see SQL queries
+            "propagate": False,
+        },
+
+        # Auth app logger  →  use: logger = logging.getLogger("apps.user")
+        "apps.user": {
+            "handlers": ["console", "file_auth", "file_errors"],
+            "level": "DEBUG",
+            "propagate": False,
+        },
+
+        # Admin auth app logger  →  use: logger = logging.getLogger("apps.admin_auth")
+        "apps.admin_auth": {
+            "handlers": ["console", "file_auth", "file_errors"],
+            "level": "DEBUG",
+            "propagate": False,
+        },
+
+        # API-level logger (shared across all DRF views)
+        #   →  use: logger = logging.getLogger("fanchat.api")
+        "fanchat.api": {
+            "handlers": ["console", "file_api", "file_errors"],
+            "level": "INFO",
+            "propagate": False,
+        },
+
+        # Catch-all for anything not matched above
+        "": {
+            "handlers": ["console", "file_general", "file_errors"],
+            "level": "WARNING",
+            "propagate": True,
+        },
+    },
+}
+
