@@ -21,6 +21,9 @@
 8. [Admin Login](#8-admin-login)
 9. [Admin Logout](#9-admin-logout)
 10. [Get Admin Profile (Me)](#10-get-admin-profile-me)
+11. [KYC List (Table)](#11-kyc-list-table)
+12. [KYC Detail](#12-kyc-detail)
+13. [KYC Review (Approve/Reject)](#13-kyc-review-approvereject)
 
 ---
 
@@ -791,6 +794,179 @@ await secureStorage.delete(key: 'fanchat_refresh_token');
 
 | # | Method | Endpoint | Auth | Description |
 |---|---|---|---|---|
-| 8  | `POST` | `login/`  | ❌ | Admin login (staff + role guard) |
-| 9  | `POST` | `logout/` | ✅ Bearer | Admin logout |
-| 10 | `GET`  | `me/`     | ✅ Bearer + Admin Role | Admin profile |
+| 8  | `POST`  | `login/`  | ❌ | Admin login (staff + role guard) |
+| 9  | `POST`  | `logout/` | ✅ Bearer | Admin logout |
+| 10 | `GET`   | `me/`     | ✅ Bearer + Admin Role | Admin profile |
+| 11 | `GET`   | `kyc/list/` | ✅ Bearer + Admin Role | KYC list with filters |
+| 12 | `GET`   | `kyc/<id>/` | ✅ Bearer + Admin Role | Creator KYC detail |
+| 13 | `PATCH` | `kyc/<id>/review/` | ✅ Bearer + Admin Role | Approve or reject KYC |
+
+---
+
+### 11. KYC List (Table)
+
+List all creators with KYC details in a table-friendly format. Supports search, status, and date filters.
+
+| Field | Value |
+|---|---|
+| **Method** | `GET` |
+| **URL** | `/api/admin/auth/kyc/list/` |
+| **Auth Required** | ✅ Bearer + Admin Role |
+
+#### Query Parameters
+
+| Parameter | Type | Example | Description |
+|---|---|---|---|
+| `search` | string | `?search=rohit` | Search by creator name or username |
+| `status` | string | `?status=pending` | Filter: `pending`, `approved`, `rejected`, `no_kyc` |
+| `from_date` | date | `?from_date=2026-06-01` | Creators registered on or after this date |
+| `to_date` | date | `?to_date=2026-06-25` | Creators registered on or before this date |
+
+#### Success Response — `200 OK`
+
+```json
+{
+  "count": 2,
+  "results": [
+    {
+      "id": 1,
+      "creator_name": "Rohit Sharma",
+      "username": "rohit_creator",
+      "email": "rohit@example.com",
+      "mobile_number": "9876543210",
+      "profile_image": null,
+      "kyc_status": "approved",
+      "created_at": "2026-06-20T10:30:00Z"
+    },
+    {
+      "id": 3,
+      "creator_name": "Amit Patel",
+      "username": "amit_creator",
+      "email": "amit@example.com",
+      "mobile_number": "9234567890",
+      "profile_image": null,
+      "kyc_status": "pending",
+      "created_at": "2026-06-18T14:00:00Z"
+    }
+  ]
+}
+```
+
+---
+
+### 12. KYC Detail
+
+Get full KYC details for a single creator profile.
+
+| Field | Value |
+|---|---|
+| **Method** | `GET` |
+| **URL** | `/api/admin/auth/kyc/<id>/` |
+| **Auth Required** | ✅ Bearer + Admin Role |
+
+#### Success Response — `200 OK`
+
+```json
+{
+  "id": 1,
+  "creator_info": {
+    "first_name": "Rohit",
+    "last_name": "Sharma",
+    "username": "rohit_creator",
+    "email": "rohit@example.com",
+    "mobile_number": "9876543210",
+    "gender": "male",
+    "dob": "1995-04-15",
+    "country": "India",
+    "language": "Hindi",
+    "profile_image": null,
+    "about_me": "Fitness creator from Mumbai"
+  },
+  "bank_details": {
+    "account_holder_name": "Rohit Sharma",
+    "bank_account_number": "1234567890123456",
+    "ifsc_code": "SBIN0001234"
+  },
+  "kyc_details": {
+    "qr_scanner_image": null,
+    "kyc_status": "approved",
+    "approved": true,
+    "rejected": false,
+    "work_in_progress": false,
+    "no_kyc": false,
+    "rejection_reason": null
+  },
+  "stats": {
+    "total_connections": 150,
+    "available_coins": "2500.00",
+    "avg_rating": "4.50",
+    "created_at": "2026-06-20T10:30:00+00:00"
+  }
+}
+```
+
+#### Error Response — `404 Not Found`
+
+```json
+{
+  "error": "Creator profile not found."
+}
+```
+
+---
+
+### 13. KYC Review (Approve/Reject)
+
+Approve or reject a creator's KYC submission.
+
+| Field | Value |
+|---|---|
+| **Method** | `PATCH` |
+| **URL** | `/api/admin/auth/kyc/<id>/review/` |
+| **Auth Required** | ✅ Bearer + Admin Role |
+
+#### Request Body — Approve
+
+```json
+{
+  "action": "approve"
+}
+```
+
+#### Request Body — Reject
+
+```json
+{
+  "action": "reject",
+  "rejection_reason": "Bank account name does not match the profile name"
+}
+```
+
+#### Success Response — `200 OK` (Approve)
+
+```json
+{
+  "message": "Creator KYC has been approved.",
+  "id": 1,
+  "kyc_status": "approved"
+}
+```
+
+#### Success Response — `200 OK` (Reject)
+
+```json
+{
+  "message": "Creator KYC has been rejected.",
+  "id": 1,
+  "kyc_status": "rejected"
+}
+```
+
+#### Error Response — `400 Bad Request` (Missing rejection reason)
+
+```json
+{
+  "rejection_reason": ["Rejection reason is required when rejecting KYC."]
+}
+```
+

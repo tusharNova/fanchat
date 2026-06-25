@@ -40,7 +40,7 @@ class CreatorProfileAdmin(admin.ModelAdmin):
             'fields': ('first_name', 'last_name', 'email', 'mobile_number', 'dob', 'gender', 'country', 'language', 'about_me', 'profile_image')
         }),
         ('KYC & Banking', {
-            'fields': ('approved', 'rejected', 'work_in_progress', 'no_kyc', 'account_holder_name', 'bank_account_number', 'ifsc_code', 'scanner_image')
+            'fields': ('approved', 'rejected', 'work_in_progress', 'no_kyc', 'account_holder_name', 'bank_account_number', 'ifsc_code', 'qr_scanner_image', 'rejection_reason')
         }),
         ('Stats & Features', {
             'fields': ('available_coins', 'total_connections', 'rating_count', 'avg_rating', 'vip', 'vip_expires_at', 'allow_random_audio_call', 'allow_random_video_call', 'gifting_enabled')
