@@ -160,7 +160,8 @@ class CreatorProfile(models.Model):
     bank_account_number = models.CharField(max_length=50, blank=True, null=True)
     ifsc_code = models.CharField(max_length=20, blank=True, null=True)
     mobile_number = models.CharField(max_length=15, blank=True, null=True)
-    scanner_image = models.ImageField(upload_to='scanner_images/', null=True, blank=True)
+    qr_scanner_image = models.ImageField(upload_to='scanner_images/', null=True, blank=True)
+    rejection_reason = models.TextField(blank=True, null=True)
  
     # Status
     approved = models.BooleanField(default=False)
