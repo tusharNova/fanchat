@@ -48,9 +48,9 @@ export default function DashboardPage() {
           <div className="h-20 flex items-center px-8 border-b border-fc-border/50">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-gradient-to-br from-fc-primary to-fc-primary-light rounded-xl flex items-center justify-center font-bold text-white shadow-lg">
-                FC
+              
               </div>
-              <span className="text-xl font-bold tracking-tight text-white">Fanchat</span>
+              <span className="text-xl font-bold tracking-tight text-white">FANCHAT</span>
             </div>
           </div>
 
